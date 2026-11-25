@@ -1,0 +1,32 @@
+name: warranty-inbox
+
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/warranty_inbox
+      DATABASE_USER: warranty
+      DATABASE_PASSWORD: ${WARRANTY_DB_PASSWORD:?Set WARRANTY_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${WARRANTY_HTTP_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: warranty_inbox
+      POSTGRES_USER: warranty
+      POSTGRES_PASSWORD: ${WARRANTY_DB_PASSWORD:?Set WARRANTY_DB_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "warranty", "-d", "warranty_inbox"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:
