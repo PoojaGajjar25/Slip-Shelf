@@ -1,3 +1,5 @@
+import type { ApiRequest } from './api'
+
 export type PurchaseInput = {
   itemName: string
   merchant: string
@@ -17,43 +19,33 @@ export type Deadline = {
   dueOn: string
 }
 
-async function send(path: string, options?: RequestInit) {
-  const response = await fetch(path, options)
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null)
-    const detail = typeof problem?.detail === 'string' ? problem.detail : 'The API request failed. Please try again.'
-    throw new Error(detail)
-  }
-  return response
+async function read<T>(request: ApiRequest, path: string, options?: RequestInit): Promise<T> {
+  return (await request(path, options)).json()
 }
 
-async function read<T>(path: string, options?: RequestInit): Promise<T> {
-  return (await send(path, options)).json()
-}
-
-export async function loadInbox(today: string, signal: AbortSignal) {
+export async function loadInbox(request: ApiRequest, today: string, signal: AbortSignal) {
   const [purchases, deadlines] = await Promise.all([
-    read<Purchase[]>('/api/purchases', { signal }),
-    read<Deadline[]>('/api/deadlines/upcoming?' + new URLSearchParams({ from: today }), { signal }),
+    read<Purchase[]>(request, '/api/purchases', { signal }),
+    read<Deadline[]>(request, '/api/deadlines/upcoming?' + new URLSearchParams({ from: today }), { signal }),
   ])
   return { purchases, deadlines }
 }
 
-export function loadPurchase(id: number, signal: AbortSignal) {
-  return read<Purchase>('/api/purchases/' + id, { signal })
+export function loadPurchase(request: ApiRequest, id: number, signal: AbortSignal) {
+  return read<Purchase>(request, '/api/purchases/' + id, { signal })
 }
 
-export async function savePurchase(input: PurchaseInput, id?: number) {
+export async function savePurchase(request: ApiRequest, input: PurchaseInput, id?: number) {
   const creating = id === undefined
-  await send(creating ? '/api/purchases' : '/api/purchases/' + id, {
+  await request(creating ? '/api/purchases' : '/api/purchases/' + id, {
     method: creating ? 'POST' : 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
 }
 
-export async function deletePurchase(id: number) {
-  await send('/api/purchases/' + id, { method: 'DELETE' })
+export async function deletePurchase(request: ApiRequest, id: number) {
+  await request('/api/purchases/' + id, { method: 'DELETE' })
 }
 
 export function localToday() {

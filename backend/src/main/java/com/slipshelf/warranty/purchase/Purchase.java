@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
 @Table(name = "purchases")
@@ -15,6 +16,9 @@ public class Purchase {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "owner_subject", columnDefinition = "text", updatable = false)
+    private String ownerSubject;
 
     @Column(name = "item_name", nullable = false, length = 120)
     private String itemName;
@@ -40,8 +44,9 @@ public class Purchase {
     protected Purchase() {
     }
 
-    Purchase(String itemName, String merchant, String merchantContactNo, LocalDate purchasedOn,
+    Purchase(String ownerSubject, String itemName, String merchant, String merchantContactNo, LocalDate purchasedOn,
              LocalDate returnBy, LocalDate warrantyUntil, boolean returned) {
+        this.ownerSubject = Objects.requireNonNull(ownerSubject, "ownerSubject");
         replaceDetails(itemName, merchant, merchantContactNo, purchasedOn, returnBy, warrantyUntil, returned);
     }
 

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import type { ApiRequest } from './api'
 import { deletePurchase, loadPurchase, localToday, savePurchase } from './purchases'
 import type { Purchase } from './purchases'
 
 type Props = {
+  request: ApiRequest
   id: number | null
   onClose: () => void
   onWritten: (message: string) => void
 }
 
-export function PurchaseDialog({ id, onClose, onWritten }: Props) {
+export function PurchaseDialog({ request, id, onClose, onWritten }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [purchase, setPurchase] = useState<Purchase>()
   const [loadError, setLoadError] = useState('')
@@ -32,7 +34,7 @@ export function PurchaseDialog({ id, onClose, onWritten }: Props) {
   useEffect(() => {
     if (id === null) return
     const controller = new AbortController()
-    loadPurchase(id, controller.signal).then(row => {
+    loadPurchase(request, id, controller.signal).then(row => {
       if (!controller.signal.aborted) setPurchase(row)
     }).catch((failure: unknown) => {
       if (!controller.signal.aborted) {
@@ -40,7 +42,7 @@ export function PurchaseDialog({ id, onClose, onWritten }: Props) {
       }
     })
     return () => controller.abort()
-  }, [id])
+  }, [id, request])
 
   async function write(operation: () => Promise<void>, notice: string) {
     setSaving(true)
@@ -73,7 +75,7 @@ export function PurchaseDialog({ id, onClose, onWritten }: Props) {
     }
     const returned = fields.get('returned') === 'on'
     void write(
-      () => savePurchase({ itemName, merchant, merchantContactNo, purchasedOn, returnBy, warrantyUntil, returned }, id ?? undefined),
+      () => savePurchase(request, { itemName, merchant, merchantContactNo, purchasedOn, returnBy, warrantyUntil, returned }, id ?? undefined),
       id === null ? 'Purchase added.' : 'Purchase updated.',
     )
   }
@@ -134,7 +136,7 @@ export function PurchaseDialog({ id, onClose, onWritten }: Props) {
                 <button className="button secondary" type="button" disabled={saving}
                   onClick={() => setConfirmDelete(false)}>Keep purchase</button>
                 <button className="button danger" type="button" disabled={saving}
-                  onClick={() => void write(() => deletePurchase(purchase.id), 'Purchase deleted.')}>
+                  onClick={() => void write(() => deletePurchase(request, purchase.id), 'Purchase deleted.')}>
                   {saving ? 'Deleting…' : 'Delete purchase'}
                 </button>
               </div>

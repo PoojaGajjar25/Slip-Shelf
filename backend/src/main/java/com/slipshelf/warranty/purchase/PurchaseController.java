@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,32 +32,33 @@ public class PurchaseController {
     }
 
     @GetMapping
-    public List<PurchaseResponse> listPurchases() {
-        return purchaseService.listPurchases();
+    public List<PurchaseResponse> listPurchases(@AuthenticationPrincipal Jwt token) {
+        return purchaseService.listPurchases(token.getSubject());
     }
 
     @GetMapping("/{id}")
-    public PurchaseResponse getPurchase(@PathVariable("id") long id) {
-        return purchaseService.getPurchase(id);
+    public PurchaseResponse getPurchase(@AuthenticationPrincipal Jwt token, @PathVariable("id") long id) {
+        return purchaseService.getPurchase(token.getSubject(), id);
     }
 
     @PostMapping
-    public ResponseEntity<PurchaseResponse> createPurchase(@Valid @RequestBody PurchaseRequest request) {
-        PurchaseResponse purchase = purchaseService.createPurchase(request);
+    public ResponseEntity<PurchaseResponse> createPurchase(@AuthenticationPrincipal Jwt token,
+                                                          @Valid @RequestBody PurchaseRequest request) {
+        PurchaseResponse purchase = purchaseService.createPurchase(token.getSubject(), request);
         URI location = URI.create(PURCHASES_PATH + "/" + purchase.id());
         return ResponseEntity.created(location).body(purchase);
     }
 
     @PutMapping("/{id}")
-    public PurchaseResponse updatePurchase(@PathVariable("id") long id,
+    public PurchaseResponse updatePurchase(@AuthenticationPrincipal Jwt token, @PathVariable("id") long id,
                                            @Valid @RequestBody PurchaseRequest request) {
-        return purchaseService.updatePurchase(id, request);
+        return purchaseService.updatePurchase(token.getSubject(), id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletePurchase(@PathVariable("id") long id) {
-        purchaseService.deletePurchase(id);
+    public void deletePurchase(@AuthenticationPrincipal Jwt token, @PathVariable("id") long id) {
+        purchaseService.deletePurchase(token.getSubject(), id);
     }
 
     @ExceptionHandler(InvalidPurchaseException.class)

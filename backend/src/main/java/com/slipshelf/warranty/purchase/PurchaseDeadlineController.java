@@ -1,6 +1,8 @@
 package com.slipshelf.warranty.purchase;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,7 +22,8 @@ public class PurchaseDeadlineController {
 
     @GetMapping("/upcoming")
     public List<PurchaseDeadlineResponse> listUpcomingDeadlines(
+            @AuthenticationPrincipal Jwt token,
             @RequestParam("from") @DateTimeFormat(pattern = "uuuu-MM-dd") LocalDate fromDate) {
-        return purchaseService.listUpcomingDeadlines(fromDate);
+        return purchaseService.listUpcomingDeadlines(token.getSubject(), fromDate);
     }
 }

@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { AccountForm } from './AccountForm'
+import type { Session } from './AccountForm'
+import { authorizedRequest } from './api'
+import type { ApiRequest } from './api'
 import { PurchaseDialog } from './PurchaseDialog'
 import { daysUntil, formatDate, loadInbox, localToday } from './purchases'
 import type { Deadline } from './purchases'
@@ -8,6 +12,18 @@ type Inbox = Awaited<ReturnType<typeof loadInbox>>
 type DeadlineFilter = { kind: Deadline['kind'] | ''; from: string; to: string }
 
 const emptyFilter: DeadlineFilter = { kind: '', from: '', to: '' }
+const sessionKey = 'warranty-inbox-session'
+
+function restoreSession(): Session | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(sessionKey) ?? 'null')
+    if (typeof saved?.accessToken === 'string' && typeof saved.expiresAt === 'string'
+      && Date.parse(saved.expiresAt) > Date.now()) return saved
+  } catch {
+    // The app can still sign in with an in-memory token when storage is unavailable.
+  }
+  return null
+}
 
 function matchesDeadline(kind: Deadline['kind'], date: string | null, filter: DeadlineFilter) {
   return date !== null &&
@@ -17,6 +33,33 @@ function matchesDeadline(kind: Deadline['kind'], date: string | null, filter: De
 }
 
 export function App() {
+  const [session, setSession] = useState(restoreSession)
+
+  useEffect(() => {
+    try {
+      if (session) sessionStorage.setItem(sessionKey, JSON.stringify(session))
+      else sessionStorage.removeItem(sessionKey)
+    } catch {
+      // The state still controls access when browser storage is unavailable.
+    }
+
+    if (!session) return
+    const timeout = window.setTimeout(() => setSession(current => current === session ? null : current),
+      Math.max(0, Date.parse(session.expiresAt) - Date.now()))
+    return () => window.clearTimeout(timeout)
+  }, [session])
+
+  const request = useMemo(() => session && authorizedRequest(
+    session.accessToken,
+    () => setSession(current => current === session ? null : current),
+  ), [session])
+
+  return request
+    ? <PurchaseInbox request={request} onSignOut={() => setSession(null)} />
+    : <AccountForm onSignIn={setSession} />
+}
+
+function PurchaseInbox({ request, onSignOut }: { request: ApiRequest; onSignOut: () => void }) {
   const [view, setView] = useState<View>('upcoming')
   const [inbox, setInbox] = useState<Inbox | null>(null)
   const [selected, setSelected] = useState<number | null | undefined>(undefined)
@@ -30,13 +73,13 @@ export function App() {
 
   useEffect(() => {
     const controller = new AbortController()
-    loadInbox(today, controller.signal).then(data => {
+    loadInbox(request, today, controller.signal).then(data => {
       if (!controller.signal.aborted) setInbox(data)
     }).catch(() => {
       if (!controller.signal.aborted) setError(true)
     })
     return () => controller.abort()
-  }, [revision, today])
+  }, [request, revision, today])
 
   function refresh() {
     setInbox(null)
@@ -101,9 +144,12 @@ export function App() {
             <h1>{upcoming ? 'Upcoming deadlines' : 'All purchases'}</h1>
             <p>{upcoming ? 'Keep track of return windows and warranty expiry dates.' : 'Find your purchases and update their details.'}</p>
           </div>
-          <button className="button primary" type="button" onClick={() => openPurchase(null)}>
-            <span className="plus" aria-hidden="true">+</span> Add purchase
-          </button>
+          <div className="header-actions">
+            <button className="button secondary" type="button" onClick={onSignOut}>Sign out</button>
+            <button className="button primary" type="button" onClick={() => openPurchase(null)}>
+              <span className="plus" aria-hidden="true">+</span> Add purchase
+            </button>
+          </div>
         </header>
         <div role="status" className={message ? 'status' : 'visually-hidden'}>{message}</div>
         {inbox && !error && (
@@ -155,7 +201,7 @@ export function App() {
         )}
       </main>
       {selected !== undefined && (
-        <PurchaseDialog id={selected} onClose={() => setSelected(undefined)} onWritten={afterWrite} />
+        <PurchaseDialog request={request} id={selected} onClose={() => setSelected(undefined)} onWritten={afterWrite} />
       )}
     </div>
   )

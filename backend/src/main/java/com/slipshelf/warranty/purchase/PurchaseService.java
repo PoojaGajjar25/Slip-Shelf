@@ -21,15 +21,15 @@ public class PurchaseService {
         this.purchases = purchases;
     }
 
-    public List<PurchaseResponse> listPurchases() {
-        return purchases.findAllByOrderByPurchasedOnDescIdDesc().stream()
+    public List<PurchaseResponse> listPurchases(String ownerSubject) {
+        return purchases.findAllByOwnerSubjectOrderByPurchasedOnDescIdDesc(ownerSubject).stream()
                 .map(PurchaseResponse::from)
                 .toList();
     }
 
-    public List<PurchaseDeadlineResponse> listUpcomingDeadlines(LocalDate fromDate) {
+    public List<PurchaseDeadlineResponse> listUpcomingDeadlines(String ownerSubject, LocalDate fromDate) {
         List<PurchaseDeadlineResponse> deadlines = new ArrayList<>();
-        for (Purchase purchase : purchases.findPurchasesWithDeadlineOnOrAfter(fromDate)) {
+        for (Purchase purchase : purchases.findPurchasesWithDeadlineOnOrAfter(ownerSubject, fromDate)) {
             LocalDate returnBy = purchase.getReturnBy();
             if (returnBy != null && !returnBy.isBefore(fromDate)) {
                 deadlines.add(new PurchaseDeadlineResponse(
@@ -45,14 +45,15 @@ public class PurchaseService {
         return deadlines;
     }
 
-    public PurchaseResponse getPurchase(long id) {
-        return PurchaseResponse.from(findPurchase(id));
+    public PurchaseResponse getPurchase(String ownerSubject, long id) {
+        return PurchaseResponse.from(findPurchase(ownerSubject, id));
     }
 
-    public PurchaseResponse createPurchase(PurchaseRequest request) {
+    public PurchaseResponse createPurchase(String ownerSubject, PurchaseRequest request) {
         validateDeadlines(request.purchasedOn(), request.returnBy(), request.warrantyUntil());
 
         Purchase purchase = new Purchase(
+                ownerSubject,
                 request.itemName(),
                 request.merchant(),
                 request.merchantContactNo(),
@@ -65,8 +66,8 @@ public class PurchaseService {
     }
 
     @Transactional
-    public PurchaseResponse updatePurchase(long id, PurchaseRequest request) {
-        Purchase purchase = findPurchase(id);
+    public PurchaseResponse updatePurchase(String ownerSubject, long id, PurchaseRequest request) {
+        Purchase purchase = findPurchase(ownerSubject, id);
         if (request.returned() == null) {
             throw new InvalidPurchaseException("Returned status is required when updating a purchase.");
         }
@@ -85,16 +86,17 @@ public class PurchaseService {
     }
 
     @Transactional
-    public void deletePurchase(long id) {
+    public void deletePurchase(String ownerSubject, long id) {
         validatePurchaseId(id);
-        if (purchases.deletePurchaseById(id) == 0) {
+        if (purchases.deleteOwnedPurchase(ownerSubject, id) == 0) {
             throw new PurchaseNotFoundException(id);
         }
     }
 
-    private Purchase findPurchase(long id) {
+    private Purchase findPurchase(String ownerSubject, long id) {
         validatePurchaseId(id);
-        return purchases.findById(id).orElseThrow(() -> new PurchaseNotFoundException(id));
+        return purchases.findByIdAndOwnerSubject(id, ownerSubject)
+                .orElseThrow(() -> new PurchaseNotFoundException(id));
     }
 
     private void validatePurchaseId(long id) {
