@@ -1,6 +1,8 @@
 package com.slipshelf.warranty.purchase;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +15,23 @@ interface PurchaseRepository extends JpaRepository<Purchase, Long> {
     List<Purchase> findAllByOwnerSubjectOrderByPurchasedOnDescIdDesc(String ownerSubject);
 
     Optional<Purchase> findByIdAndOwnerSubject(long id, String ownerSubject);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Purchase> findForUpdateByIdAndOwnerSubject(long id, String ownerSubject);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select purchase from Purchase purchase
+            where purchase.ownerSubject is not null
+              and purchase.returned = false
+              and (
+                  purchase.returnBy between :today and :lastDay
+                  or purchase.warrantyUntil between :today and :lastDay
+              )
+            order by purchase.id
+            """)
+    List<Purchase> findActivePurchasesWithDeadlinesBetween(@Param("today") LocalDate today,
+                                                           @Param("lastDay") LocalDate lastDay);
 
     @Query("""
             select purchase from Purchase purchase

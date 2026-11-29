@@ -3,16 +3,22 @@ import { AccountForm } from './AccountForm'
 import type { Session } from './AccountForm'
 import { authorizedRequest } from './api'
 import type { ApiRequest } from './api'
+import { Notifications } from './Notifications'
 import { PurchaseDialog } from './PurchaseDialog'
 import { daysUntil, formatDate, loadInbox, localToday } from './purchases'
 import type { Deadline } from './purchases'
 
-type View = 'upcoming' | 'purchases'
+type View = 'upcoming' | 'purchases' | 'notifications'
 type Inbox = Awaited<ReturnType<typeof loadInbox>>
 type DeadlineFilter = { kind: Deadline['kind'] | ''; from: string; to: string }
 
 const emptyFilter: DeadlineFilter = { kind: '', from: '', to: '' }
 const sessionKey = 'warranty-inbox-session'
+const headings = {
+  upcoming: { title: 'Upcoming deadlines', description: 'Keep track of return windows and warranty expiry dates.' },
+  purchases: { title: 'All purchases', description: 'Find your purchases and update their details.' },
+  notifications: { title: 'Notifications', description: 'Return and warranty reminders for your purchases.' },
+}
 
 function restoreSession(): Session | null {
   try {
@@ -70,6 +76,7 @@ function PurchaseInbox({ request, onSignOut }: { request: ApiRequest; onSignOut:
   const [message, setMessage] = useState('')
   const today = localToday()
   const upcoming = view === 'upcoming'
+  const showingNotifications = view === 'notifications'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -132,8 +139,11 @@ function PurchaseInbox({ request, onSignOut }: { request: ApiRequest; onSignOut:
           <button type="button" aria-current={upcoming ? 'page' : undefined} onClick={() => setView('upcoming')}>
             <span className="nav-icon calendar" aria-hidden="true" /> Upcoming
           </button>
-          <button type="button" aria-current={!upcoming ? 'page' : undefined} onClick={() => setView('purchases')}>
+          <button type="button" aria-current={view === 'purchases' ? 'page' : undefined} onClick={() => setView('purchases')}>
             <span className="nav-icon records-icon" aria-hidden="true" /> All purchases
+          </button>
+          <button type="button" aria-current={showingNotifications ? 'page' : undefined} onClick={() => setView('notifications')}>
+            <span className="nav-icon notification-icon" aria-hidden="true" /> Notifications
           </button>
         </nav>
       </aside>
@@ -141,8 +151,8 @@ function PurchaseInbox({ request, onSignOut }: { request: ApiRequest; onSignOut:
         <header className="page-header">
           <div>
             <time className="page-date" dateTime={today}>{formatDate(today)}</time>
-            <h1>{upcoming ? 'Upcoming deadlines' : 'All purchases'}</h1>
-            <p>{upcoming ? 'Keep track of return windows and warranty expiry dates.' : 'Find your purchases and update their details.'}</p>
+            <h1>{headings[view].title}</h1>
+            <p>{headings[view].description}</p>
           </div>
           <div className="header-actions">
             <button className="button secondary" type="button" onClick={onSignOut}>Sign out</button>
@@ -152,14 +162,16 @@ function PurchaseInbox({ request, onSignOut }: { request: ApiRequest; onSignOut:
           </div>
         </header>
         <div role="status" className={message ? 'status' : 'visually-hidden'}>{message}</div>
-        {inbox && !error && (
+        {!showingNotifications && inbox && !error && (
           <DeadlineFilters query={query} filter={deadlineFilter} invalidRange={invalidRange}
             onSearch={setQuery} onChange={setDeadlineFilter} onReset={() => {
               setQuery('')
               setDeadlineFilter(emptyFilter)
             }} />
         )}
-        {error ? (
+        {showingNotifications ? (
+          <Notifications request={request} onOpen={openPurchase} revision={revision} />
+        ) : error ? (
           <div className="empty">
             <p role="alert">Couldn’t load your inbox. Check that the Spring Boot API is running.</p>
             <button className="button secondary" type="button" onClick={refresh}>Try again</button>

@@ -60,6 +60,7 @@ button:disabled { cursor: wait; opacity: .65; }
 .nav-icon { flex: 0 0 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 3px; }
 .calendar { background: linear-gradient(currentColor 0 0) left 3px / 100% 1px no-repeat; }
 .records-icon { background: repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 4px) center 3px / 7px 9px no-repeat; }
+.notification-icon { border-radius: 50%; background: radial-gradient(circle, currentColor 0 2px, transparent 2.5px); }
 
 .workspace { width: min(100%, 1256px); margin-inline: auto; padding: 53px clamp(24px, 5vw, 78px) 60px; }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 34px; }
@@ -200,7 +201,7 @@ dialog::backdrop { background: #172d2475; }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { padding: 15px 18px 10px; }
   .brand { font-size: .91rem; }
-  .navigation { display: flex; margin-top: 11px; }
+  .navigation { display: flex; flex-wrap: wrap; margin-top: 11px; }
   .navigation button { min-height: 38px; padding: 6px 9px; }
   .workspace { padding: 25px 18px 38px; }
   .page-header { margin-bottom: 22px; }

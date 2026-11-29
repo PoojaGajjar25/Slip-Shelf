@@ -16,9 +16,11 @@ public class PurchaseService {
                     .thenComparing(PurchaseDeadlineResponse::kind);
 
     private final PurchaseRepository purchases;
+    private final PurchaseReminderService reminders;
 
-    public PurchaseService(PurchaseRepository purchases) {
+    public PurchaseService(PurchaseRepository purchases, PurchaseReminderService reminders) {
         this.purchases = purchases;
+        this.reminders = reminders;
     }
 
     public List<PurchaseResponse> listPurchases(String ownerSubject) {
@@ -49,6 +51,7 @@ public class PurchaseService {
         return PurchaseResponse.from(findPurchase(ownerSubject, id));
     }
 
+    @Transactional
     public PurchaseResponse createPurchase(String ownerSubject, PurchaseRequest request) {
         validateDeadlines(request.purchasedOn(), request.returnBy(), request.warrantyUntil());
 
@@ -62,12 +65,15 @@ public class PurchaseService {
                 request.warrantyUntil(),
                 Boolean.TRUE.equals(request.returned())
         );
-        return PurchaseResponse.from(purchases.save(purchase));
+        purchases.save(purchase);
+        return PurchaseResponse.from(purchase);
     }
 
     @Transactional
     public PurchaseResponse updatePurchase(String ownerSubject, long id, PurchaseRequest request) {
-        Purchase purchase = findPurchase(ownerSubject, id);
+        validatePurchaseId(id);
+        Purchase purchase = purchases.findForUpdateByIdAndOwnerSubject(id, ownerSubject)
+                .orElseThrow(() -> new PurchaseNotFoundException(id));
         if (request.returned() == null) {
             throw new InvalidPurchaseException("Returned status is required when updating a purchase.");
         }
@@ -82,6 +88,7 @@ public class PurchaseService {
                 request.warrantyUntil(),
                 request.returned()
         );
+        reminders.cancelOutdatedReminders(purchase);
         return PurchaseResponse.from(purchase);
     }
 
