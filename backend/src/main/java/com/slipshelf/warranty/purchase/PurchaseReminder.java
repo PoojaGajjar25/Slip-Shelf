@@ -66,6 +66,10 @@ class PurchaseReminder {
         deliver(deadlineOn, deliveredAt);
     }
 
+    long id() {
+        return id;
+    }
+
     Kind deadlineKind() {
         return deadlineKind;
     }
@@ -74,19 +78,27 @@ class PurchaseReminder {
         return deadlineOn;
     }
 
-    void cancel(CancellationReason reason) {
-        if (status != Status.CANCELLED) {
-            status = Status.CANCELLED;
-            reasonForCancellation = reason.label;
-        }
+    boolean isSentFor(LocalDate deadline) {
+        return status == Status.SENT && deadline.equals(deadlineOn);
     }
 
-    void deliver(LocalDate deadline, Instant now) {
-        if (status != Status.SENT || !deadline.equals(deadlineOn)) {
-            deadlineOn = deadline;
-            status = Status.SENT;
-            deliveredAt = now;
-            reasonForCancellation = null;
+    boolean cancel(CancellationReason reason) {
+        if (status == Status.CANCELLED) {
+            return false;
         }
+        status = Status.CANCELLED;
+        reasonForCancellation = reason.label;
+        return true;
+    }
+
+    boolean deliver(LocalDate deadline, Instant now) {
+        if (isSentFor(deadline)) {
+            return false;
+        }
+        deadlineOn = deadline;
+        status = Status.SENT;
+        deliveredAt = now;
+        reasonForCancellation = null;
+        return true;
     }
 }

@@ -65,6 +65,10 @@ public class Purchase {
         return id;
     }
 
+    String ownerSubject() {
+        return ownerSubject;
+    }
+
     public String getItemName() {
         return itemName;
     }

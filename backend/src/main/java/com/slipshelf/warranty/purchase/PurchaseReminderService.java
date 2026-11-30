@@ -19,12 +19,15 @@ class PurchaseReminderService {
 
     private final PurchaseRepository purchases;
     private final PurchaseReminderRepository reminders;
+    private final ReminderEmailJobRepository emailJobs;
     private final ZoneId deliveryZone;
 
     PurchaseReminderService(PurchaseRepository purchases, PurchaseReminderRepository reminders,
+                            ReminderEmailJobRepository emailJobs,
                             @Value("${app.reminders.zone:Asia/Kolkata}") String deliveryZone) {
         this.purchases = purchases;
         this.reminders = reminders;
+        this.emailJobs = emailJobs;
         this.deliveryZone = ZoneId.of(deliveryZone);
     }
 
@@ -53,14 +56,14 @@ class PurchaseReminderService {
     void cancelOutdatedReminders(Purchase purchase) {
         for (PurchaseReminder reminder : reminders.findAllByPurchaseId(purchase.getId())) {
             if (purchase.isReturned()) {
-                reminder.cancel(CancellationReason.RETURNED);
+                cancelReminder(reminder, CancellationReason.RETURNED);
                 continue;
             }
             LocalDate deadline = deadlineFor(purchase, reminder.deadlineKind());
             if (deadline == null) {
-                reminder.cancel(CancellationReason.DEADLINE_REMOVED);
+                cancelReminder(reminder, CancellationReason.DEADLINE_REMOVED);
             } else if (!deadline.equals(reminder.deadlineOn())) {
-                reminder.cancel(CancellationReason.DEADLINE_CHANGED);
+                cancelReminder(reminder, CancellationReason.DEADLINE_CHANGED);
             }
         }
     }
@@ -72,9 +75,21 @@ class PurchaseReminderService {
                 .findFirst().orElse(null);
 
         if (current == null) {
-            reminders.save(new PurchaseReminder(purchaseId, kind, deadline, now));
-        } else {
-            current.deliver(deadline, now);
+            current = reminders.save(new PurchaseReminder(purchaseId, kind, deadline, now));
+        } else if (!current.deliver(deadline, now)) {
+            return;
+        }
+
+        long reminderId = current.id();
+        emailJobs.findByReminderIdAndDeadlineOn(reminderId, deadline).ifPresentOrElse(
+                job -> job.requeueIfCancelled(now),
+                () -> emailJobs.save(new ReminderEmailJob(reminderId, deadline, now)));
+    }
+
+    private void cancelReminder(PurchaseReminder reminder, CancellationReason reason) {
+        if (reminder.cancel(reason)) {
+            emailJobs.findByReminderIdAndDeadlineOn(reminder.id(), reminder.deadlineOn())
+                    .ifPresent(ReminderEmailJob::cancelIfPending);
         }
     }
 

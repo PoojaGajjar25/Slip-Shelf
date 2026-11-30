@@ -20,6 +20,9 @@ interface PurchaseRepository extends JpaRepository<Purchase, Long> {
     Optional<Purchase> findForUpdateByIdAndOwnerSubject(long id, String ownerSubject);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Purchase> findForUpdateById(long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select purchase from Purchase purchase
             where purchase.ownerSubject is not null

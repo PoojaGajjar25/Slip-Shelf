@@ -21,9 +21,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
-class AccountService {
+public class AccountService {
     private static final Duration ACCESS_TOKEN_LIFETIME = Duration.ofMinutes(30);
 
     private final AccountRepository accounts;
@@ -65,6 +67,23 @@ class AccountService {
         } catch (BadCredentialsException failure) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email or password is incorrect.");
         }
+    }
+
+    public Optional<String> findEmailForSubject(String subject) {
+        if (subject == null) {
+            return Optional.empty();
+        }
+        UUID accountId;
+        try {
+            accountId = UUID.fromString(subject);
+        } catch (IllegalArgumentException invalidSubject) {
+            return Optional.empty();
+        }
+        return accounts.findById(accountId).map(Account::email);
+    }
+
+    public Optional<String> findSubjectForEmail(String email) {
+        return accounts.findByEmail(normalizeEmail(email)).map(account -> account.id().toString());
     }
 
     private TokenResponse issueToken(String subject) {
