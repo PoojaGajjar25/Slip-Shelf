@@ -17,10 +17,13 @@ public class PurchaseService {
 
     private final PurchaseRepository purchases;
     private final PurchaseReminderService reminders;
+    private final PurchaseReceiptService receipts;
 
-    public PurchaseService(PurchaseRepository purchases, PurchaseReminderService reminders) {
+    public PurchaseService(PurchaseRepository purchases, PurchaseReminderService reminders,
+                           PurchaseReceiptService receipts) {
         this.purchases = purchases;
         this.reminders = reminders;
+        this.receipts = receipts;
     }
 
     public List<PurchaseResponse> listPurchases(String ownerSubject) {
@@ -48,7 +51,8 @@ public class PurchaseService {
     }
 
     public PurchaseResponse getPurchase(String ownerSubject, long id) {
-        return PurchaseResponse.from(findPurchase(ownerSubject, id));
+        Purchase purchase = findPurchase(ownerSubject, id);
+        return PurchaseResponse.from(purchase, receipts.metadata(id));
     }
 
     @Transactional
@@ -95,9 +99,10 @@ public class PurchaseService {
     @Transactional
     public void deletePurchase(String ownerSubject, long id) {
         validatePurchaseId(id);
-        if (purchases.deleteOwnedPurchase(ownerSubject, id) == 0) {
-            throw new PurchaseNotFoundException(id);
-        }
+        Purchase purchase = purchases.findForUpdateByIdAndOwnerSubject(id, ownerSubject)
+                .orElseThrow(() -> new PurchaseNotFoundException(id));
+        receipts.deleteReceiptAfterCommit(id);
+        purchases.delete(purchase);
     }
 
     private Purchase findPurchase(String ownerSubject, long id) {

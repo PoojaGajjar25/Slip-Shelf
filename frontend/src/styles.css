@@ -182,6 +182,12 @@ dialog::backdrop { background: #172d2475; }
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .purchase-form .checkbox { display: flex; align-items: center; gap: 8px; }
 .checkbox input { min-height: 0; width: 18px; height: 18px; accent-color: var(--green); }
+.receipt-section { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); }
+.receipt-section h3 { margin: 0 0 8px; font-size: .98rem; }
+.receipt-section .hint { margin-top: 4px; }
+.receipt-current { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: .88rem; }
+.receipt-current span { overflow-wrap: anywhere; }
+.receipt-upload { justify-self: start; }
 .dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 17px; }
 .delete-link { min-height: 42px; margin-right: auto; padding: 3px; border: 0; background: transparent; color: #8c292d; font-size: .88rem; font-weight: 660; }
 .error, .delete-panel { margin-top: 14px; padding: 10px 12px; border-radius: 7px; background: #fff1f1; color: #8c292d; font-size: .87rem; }

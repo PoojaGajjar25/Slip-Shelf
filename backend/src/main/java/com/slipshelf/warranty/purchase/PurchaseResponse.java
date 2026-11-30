@@ -1,5 +1,7 @@
 package com.slipshelf.warranty.purchase;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.LocalDate;
 
 public record PurchaseResponse(
@@ -10,9 +12,14 @@ public record PurchaseResponse(
         LocalDate purchasedOn,
         LocalDate returnBy,
         LocalDate warrantyUntil,
-        boolean returned
+        boolean returned,
+        @JsonInclude(JsonInclude.Include.NON_NULL) PurchaseReceipt.Metadata receipt
 ) {
     static PurchaseResponse from(Purchase purchase) {
+        return from(purchase, null);
+    }
+
+    static PurchaseResponse from(Purchase purchase, PurchaseReceipt.Metadata receipt) {
         return new PurchaseResponse(
                 purchase.getId(),
                 purchase.getItemName(),
@@ -21,7 +28,8 @@ public record PurchaseResponse(
                 purchase.getPurchasedOn(),
                 purchase.getReturnBy(),
                 purchase.getWarrantyUntil(),
-                purchase.isReturned()
+                purchase.isReturned(),
+                receipt
         );
     }
 }

@@ -9,6 +9,8 @@ services:
       DATABASE_USER: warranty
       DATABASE_PASSWORD: ${WARRANTY_DB_PASSWORD:?Set WARRANTY_DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:-}
+      WARRANTY_RECEIPT_BUCKET: ${WARRANTY_RECEIPT_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-ap-southeast-2}
     ports:
       - "127.0.0.1:${WARRANTY_HTTP_PORT:-8081}:8080"
     depends_on:

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ApiRequest } from './api'
+import { PurchaseReceipt } from './PurchaseReceipt'
 import { deletePurchase, loadPurchase, localToday, savePurchase } from './purchases'
 import type { Purchase } from './purchases'
 
@@ -128,10 +129,14 @@ export function PurchaseDialog({ request, id, onClose, onWritten }: Props) {
               </label>
             )}
           </fieldset>
+          {purchase && (
+            <PurchaseReceipt request={request} purchaseId={purchase.id} initialReceipt={purchase.receipt}
+              disabled={saving || confirmDelete} />
+          )}
           {writeError && <p className="error" role="alert">{writeError}</p>}
           {confirmDelete && purchase ? (
             <div className="delete-panel">
-              <p>Delete <strong>{purchase.itemName}</strong> and its saved deadlines?</p>
+              <p>Delete <strong>{purchase.itemName}</strong>, its saved deadlines, and any receipt?</p>
               <div className="dialog-actions">
                 <button className="button secondary" type="button" disabled={saving}
                   onClick={() => setConfirmDelete(false)}>Keep purchase</button>

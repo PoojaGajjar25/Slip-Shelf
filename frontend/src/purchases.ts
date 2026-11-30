@@ -10,7 +10,14 @@ export type PurchaseInput = {
   returned: boolean
 }
 
-export type Purchase = PurchaseInput & { id: number }
+export type ReceiptMetadata = {
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  uploadedAt: string
+}
+
+export type Purchase = PurchaseInput & { id: number; receipt?: ReceiptMetadata }
 
 export type Deadline = {
   purchaseId: number
@@ -46,6 +53,16 @@ export async function savePurchase(request: ApiRequest, input: PurchaseInput, id
 
 export async function deletePurchase(request: ApiRequest, id: number) {
   await request('/api/purchases/' + id, { method: 'DELETE' })
+}
+
+export function uploadReceipt(request: ApiRequest, purchaseId: number, file: File) {
+  const body = new FormData()
+  body.set('file', file)
+  return read<ReceiptMetadata>(request, `/api/purchases/${purchaseId}/receipt`, { method: 'PUT', body })
+}
+
+export async function downloadReceipt(request: ApiRequest, purchaseId: number) {
+  return (await request(`/api/purchases/${purchaseId}/receipt`)).blob()
 }
 
 export function localToday() {
