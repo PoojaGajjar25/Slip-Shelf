@@ -1,4 +1,9 @@
 .env
+.env.*
+*.env
+*.env.*
+.envrc
+!/.env.example
 .DS_Store
 .idea/
 *.iml
@@ -6,5 +11,18 @@ backend/target/
 frontend/dist/
 frontend/node_modules/
 
-# Local developer datasource credentials
+# Local credentials and database backups
+.aws/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
 /config/application.properties
+
+/public-release/
