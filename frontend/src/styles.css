@@ -30,7 +30,6 @@ button:disabled { cursor: wait; opacity: .65; }
 .layout { display: grid; grid-template-columns: 244px minmax(0, 1fr); min-height: 100dvh; }
 .sidebar { padding: 36px 21px; background: #172d24; color: #f2f6ed; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: .94rem; font-weight: 680; }
-.brand small { display: block; color: #babfac; font-size: .83rem; font-weight: 500; }
 .brand-icon { display: grid; place-items: center; flex: 0 0 39px; height: 39px; border-radius: 12px; background: #dae6b5; }
 .brand-icon span {
   width: 17px;

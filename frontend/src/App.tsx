@@ -133,7 +133,7 @@ function PurchaseInbox({ request, onSignOut }: { request: ApiRequest; onSignOut:
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-icon" aria-hidden="true"><span /></span>
-          <span>Return &amp; Warranty<small>Inbox</small></span>
+          <span>Purchase Pilot</span>
         </div>
         <nav className="navigation" aria-label="Inbox views">
           <button type="button" aria-current={upcoming ? 'page' : undefined} onClick={() => setView('upcoming')}>
