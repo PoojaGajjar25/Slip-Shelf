@@ -44,7 +44,7 @@ export function AccountForm({ onSignIn }: Props) {
       <section className="account-card" aria-labelledby="account-heading">
         <div className="brand account-brand">
           <span className="brand-icon" aria-hidden="true"><span /></span>
-          <span>Purchase Pilot</span>
+          <span>Slip Shelf</span>
         </div>
         <h1 id="account-heading">{registering ? 'Create an account' : 'Sign in'}</h1>
         <form onSubmit={submit}>
